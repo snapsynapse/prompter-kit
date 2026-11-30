@@ -4,14 +4,16 @@
 it is no longer maintained. The repository is read-only, and the site stays
 online as the project's record.
 
-[![PrompterKit, for the record (1:58)](imgs/legacy-poster.jpg)](https://youtube.com/watch?v=RsO0PZlJXsA)
+[![PrompterKit, for the record: play the record video on prompterkit.app](https://prompterkit.app/imgs/legacy-poster.jpg)](https://prompterkit.app/#record-video)
+
+*PrompterKit, for the record. [Watch the record video](https://prompterkit.app/#record-video) or read the [transcript](https://prompterkit.app/#transcript).*
 
 Manage Elgato Prompter scripts through a local web GUI or CLI: import text and
 Markdown, export text, rename, delete, reorder, and create library backups.
 
 Site: https://prompterkit.app/
 Repo: https://github.com/snapsynapse/prompter-kit
-Record video: https://youtube.com/watch?v=RsO0PZlJXsA
+Record video: https://prompterkit.app/#record-video
 
 ## Why it stopped
 

@@ -19,6 +19,10 @@ only.
   embed) with its transcript, the reason it stopped, and a facts card. README
   and llms.txt carry the same status, video and reason; install commands pin
   the final release v1.0.4. The assistant guide is unchanged.
+- The record video plays position 1 of the "for the record" series playlist
+  on YouTube, so a re-cut is swapped there without changing this repository.
+  The site falls back to RsO0PZlJXsA if YouTube's player script does not load.
+  The README and llms.txt link the video on the site rather than on YouTube.
 - Pages artifact includes `.well-known`; upload-pages-artifact v4 and later
   drop dot directories, which briefly served 404 for the assistant guide.
 - Pages deploy runs in its own job after upload, fixing the intermittent

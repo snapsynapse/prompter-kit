@@ -115,8 +115,8 @@
     "thumbnailUrl": "https://prompterkit.app/imgs/legacy-poster.jpg",
     "uploadDate": "2026-11-24T07:56:27-08:00",
     "duration": "PT1M58S",
-    "embedUrl": "https://www.youtube-nocookie.com/embed/RsO0PZlJXsA",
-    "url": "https://youtube.com/watch?v=RsO0PZlJXsA",
+    "embedUrl": "https://www.youtube-nocookie.com/embed/videoseries?list=PLD3ZryqTzRWY&index=1",
+    "url": "https://youtube.com/playlist?list=PLD3ZryqTzRWY",
     "inLanguage": "en",
     "isPartOf": { "@id": "https://prompterkit.app/" }
   }
@@ -608,8 +608,15 @@
 
 <section class="record-top" aria-label="Project record video">
   <div class="container">
+    <!-- Works as a plain link without JavaScript. With it, the click swaps in the player
+         and nothing is requested from YouTube before that click.
+         The player plays position 1 of the series playlist, so a re-cut is
+         swapped on YouTube and this page never changes. data-video-id is the cut the page
+         shipped with: the fallback when YouTube's player script does not load. -->
     <a class="record-video" id="record-video"
-       href="https://youtube.com/watch?v=RsO0PZlJXsA"
+       href="https://youtube.com/playlist?list=PLD3ZryqTzRWY"
+       data-playlist-id="PLD3ZryqTzRWY"
+       data-playlist-index="1"
        data-video-id="RsO0PZlJXsA"
        data-video-title="PrompterKit, for the record"
        aria-label="Play video: PrompterKit, for the record (1 minute 58 seconds)">
@@ -618,7 +625,7 @@
         <svg width="30" height="34" viewBox="0 0 30 34" fill="#fff" focusable="false"><path d="M0 0l30 17L0 34z"/></svg>
       </span>
     </a>
-    <p class="record-caption">1:58 &middot; recorded <time datetime="2026-11-23">November 23, 2026</time> &middot; <a href="https://youtube.com/watch?v=RsO0PZlJXsA" target="_blank" rel="noopener">Watch on YouTube</a> &middot; <a href="#transcript">Transcript</a></p>
+    <p class="record-caption">1:58 &middot; recorded <time datetime="2026-11-23">November 23, 2026</time> &middot; <a href="https://youtube.com/playlist?list=PLD3ZryqTzRWY" target="_blank" rel="noopener">Watch on YouTube</a> (number 1 in the series) &middot; <a href="#transcript">Transcript</a></p>
 
     <details class="transcript" id="transcript">
       <summary>Transcript</summary>
@@ -896,7 +903,7 @@ python3 prompter_kit_gui.py</pre>
       </div>
       <div class="footer-links">
         <a href="https://github.com/snapsynapse/prompter-kit" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://youtube.com/watch?v=RsO0PZlJXsA" target="_blank" rel="noopener">Record video</a>
+        <a href="#record-video">Record video</a>
         <a href="https://github.com/snapsynapse/prompter-kit/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
         <a href="https://github.com/snapsynapse/prompter-kit/commits/main/CHANGELOG.md" target="_blank" rel="noopener">Revisions</a>
         <a href="/.well-known/assistant-guide.txt">Assistant guide</a>
@@ -907,6 +914,9 @@ python3 prompter_kit_gui.py</pre>
 </footer>
 
 <script>
+  // Record video. Plays position N of the series playlist (data-playlist-id, data-playlist-index,
+  // counted from 1 as YouTube's playlist page numbers it), so a re-cut is swapped on YouTube
+  // without changing this page. Falls back to data-video-id, the cut this page shipped with.
   (function () {
     var link = document.getElementById('record-video');
     if (!link) return;
@@ -915,20 +925,72 @@ python3 prompter_kit_gui.py</pre>
     document.querySelectorAll('a[href="#transcript"]').forEach(function (a) {
       a.addEventListener('click', function () { if (transcript) transcript.open = true; });
     });
-    link.addEventListener('click', function (event) {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-      event.preventDefault();
+    var title = link.dataset.videoTitle;
+    function singleFrame() {
       var frame = document.createElement('iframe');
       frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(link.dataset.videoId) + '?autoplay=1&rel=0';
-      frame.title = link.dataset.videoTitle;
+      frame.title = title;
       frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
       frame.allowFullscreen = true;
       frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      return frame;
+    }
+    link.addEventListener('click', function (event) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+      event.preventDefault();
       var holder = document.createElement('div');
       holder.className = 'record-video';
-      holder.appendChild(frame);
       link.replaceWith(holder);
-      frame.focus();
+      var list = link.dataset.playlistId;
+      var at = parseInt(link.dataset.playlistIndex, 10) - 1;
+      var done = false;
+      var left = false;
+      function fallback() {
+        if (done) return;
+        done = true;
+        var frame = singleFrame();
+        holder.replaceChildren(frame);
+        frame.focus();
+      }
+      if (!list || !(at >= 0)) return fallback();
+      var target = document.createElement('div');
+      holder.appendChild(target);
+      var timer = setTimeout(fallback, 8000);
+      window.onYouTubeIframeAPIReady = function () {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        new YT.Player(target, {
+          host: 'https://www.youtube-nocookie.com',
+          width: '100%',
+          height: '100%',
+          playerVars: { rel: 0 },
+          events: {
+            onReady: function (e) {
+              var frame = e.target.getIframe();
+              frame.title = title;
+              e.target.loadPlaylist({ list: list, listType: 'playlist', index: at });
+              frame.focus();
+            },
+            onStateChange: function (e) {
+              // YouTube's script resets the frame title; keep this page's.
+              var p = e.target;
+              p.getIframe().title = title;
+              // Play this project's video only. When the playlist moves on, cue this one again.
+              if (left) return;
+              if (e.data === YT.PlayerState.ENDED || (e.data === YT.PlayerState.PLAYING && p.getPlaylistIndex() !== at)) {
+                left = true;
+                var ids = p.getPlaylist();
+                if (ids && ids[at]) p.cueVideoById(ids[at]); else p.stopVideo();
+              }
+            }
+          }
+        });
+      };
+      var api = document.createElement('script');
+      api.src = 'https://www.youtube.com/iframe_api';
+      api.onerror = function () { clearTimeout(timer); fallback(); };
+      document.head.appendChild(api);
     });
   })();
 </script>
