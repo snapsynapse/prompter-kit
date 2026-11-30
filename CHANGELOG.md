@@ -21,7 +21,8 @@ only.
   the final release v1.0.4. The assistant guide is unchanged.
 - The record video plays position 1 of the "for the record" series playlist
   on YouTube, so a re-cut is swapped there without changing this repository.
-  The site falls back to RsO0PZlJXsA if YouTube's player script does not load.
+  The site falls back to dnC1YXZ934Q, the cut in that slot on 2026-12-01, if
+  YouTube's player script does not load.
   The README and llms.txt link the video on the site rather than on YouTube.
 - Pages artifact includes `.well-known`; upload-pages-artifact v4 and later
   drop dot directories, which briefly served 404 for the assistant guide.
